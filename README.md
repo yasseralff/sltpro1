@@ -5,18 +5,20 @@
 ## 1. General Project Information
 
 **Project Purpose:**  
-Sigra — это веб-приложение на базе Streamlit, предназначенное для распознавания американского языка жестов (ASL) по загруженному изображению или фото с камеры. Система использует **Google Gemini API** для интерпретации жестов и отображает ответы в удобном чат-интерфейсе.
+Sigra is a Streamlit web application for recognizing American Sign Language (ASL) letters from an uploaded image or camera snapshot. It uses the **Google Gemini API** to interpret hand signs and displays responses in an interactive chat interface.
 
 ---
 
-### Key Functionalities:
 
-- **Загрузка изображений** или фотографирование через камеру.
-- **Автоматическое распознавание ASL-буквы** с помощью Google Gemini.
-- **Проверка на наличие лица** — защита конфиденциальности.
-- **Режим тренировки жестов** — интерактивная практика ASL-букв с обратной связью и баллами.
-- **Генерация ответа в формате**: `The detected letter is {letter}`.
-- Интерактивный чат-интерфейс с сохранением истории сообщений.
+### Key Functionalities
+
+- **Image upload & camera capture** for sign recognition.
+- **Automatic ASL letter recognition** powered by Google Gemini.
+- **Privacy protection** via automatic face detection and blurring before sending images to Gemini.
+- **Gesture training mode** — interactive ASL letter practice with live feedback and scoring.
+- **Alphabet quiz mode** — guess the letter from ASL reference images.
+- **Structured response format**: `The detected letter is {letter}`.
+- **Interactive chat interface** with preserved message history.
 
 ---
 
@@ -24,27 +26,27 @@ Sigra — это веб-приложение на базе Streamlit, предн
 
 - **Front-end:**  
   Streamlit Web UI
-  - Загрузка изображений
-  - Работа с камерой
-  - Отображение распознанных букв
-  - Управление режимами
+  - Image upload & camera input
+  - Detected letter display & chat history
+  - Mode selection (`Translate`, `Train`, `Train with Alphabet`)
 
 - **Back-end:**  
   Google Gemini (via `google.generativeai`)
-  - Обработка изображений
-  - Генерация текста на основе ASL изображений
+  - Multimodal image analysis
+  - ASL letter recognition
 
-- **Дополнительно:**  
-  Используются OpenCV + PIL + MediaPipe для:
-  - Детекции лица
-  - Предобработки изображений
-  - Обрезки области с рукой (опционально)
+- **Image Processing:**  
+  OpenCV + Pillow + MediaPipe for:
+  - Hand detection (MediaPipe Hands)
+  - Contrast enhancement (CLAHE)
+  - Face detection and blurring (Haar Cascade)
 
 ---
 
 ## 2. Project Setup and Execution
 
-### Установка:
+
+### Installation
 
 ```bash
 git clone https://github.com/yasseralff/sltpro1.git
@@ -52,17 +54,19 @@ cd sltpro1
 pip install -r requirements.txt
 ```
 
-### Настройка API:
 
-Создайте `.streamlit/secrets.toml` (или добавьте в **Secrets** на Streamlit Cloud):
+### API Configuration
+
+Create `.streamlit/secrets.toml` (or add it in **Secrets** on Streamlit Community Cloud):
 
 ```toml
 api_key = "your-gemini-api-key"
 ```
 
-Либо задайте переменную окружения `GEMINI_API_KEY`.
+Alternatively, set the `GEMINI_API_KEY` environment variable.
 
-### Запуск проекта:
+
+### Running the App
 
 ```bash
 streamlit run gemini_app.py
@@ -72,76 +76,78 @@ streamlit run gemini_app.py
 
 ## 3. Error Troubleshooting
 
-### Наиболее частые ошибки:
 
-| Ошибка                                                      | Решение                                                                               |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `ModuleNotFoundError`                                       | Установите недостающую библиотеку через `pip install`                                 |
-| `AttributeError: 'NoneType' object has no attribute 'read'` | Убедитесь, что файл действительно загружен перед обработкой                           |
-| `Face detected in image`                                    | Лицо автоматически размывается для защиты конфиденциальности перед отправкой в Gemini |
-| `Gemini error`                                              | Проверьте API-ключ и поддерживаемый формат изображения                                |
+### Common Errors
 
-### Отладка:
+| Error                                                       | Solution                                                                              |
+| -------                                                     | ----------                                                                            |
+| `ModuleNotFoundError`                                       | Install missing dependencies with `pip install -r requirements.txt`                   |
+| `ImportError` on `cv2` (Linux / Streamlit Cloud)            | Ensure `packages.txt` includes `libgl1` and `libglib2.0-0`                            |
+| `No hand detected`                                          | Retake the photo with your hand clearly visible and well-lit                          |
+| `Face detected`                                             | Faces are automatically blurred for privacy before sending the image to Gemini        |
+| `Gemini error`                                              | Verify your API key, model name, and supported image format                           |
 
-- Используйте `st.error`, `st.warning`, `st.write()` для логирования шагов.
-- Проверяйте логику `uploaded_file`, `camera_input` и `image_to_use`.
+### Debugging
+
+- Use `st.error`, `st.warning`, and `st.write()` to inspect intermediate states.
+- Check `uploaded_file`, `camera_input`, and `image_to_use` handling in `gemini_app.py`.
 
 ---
 
 ## 4. External Libraries and Tools
 
-Установите через `pip`:
+Install via `pip`:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Для деплоя на Linux / Streamlit Cloud также используется `packages.txt` (`libgl1`, `libglib2.0-0`).
+For Linux / Streamlit Cloud deployment, `packages.txt` provides the required system libraries (`libgl1`, `libglib2.0-0`).
 
-Используемые библиотеки:
+Libraries used:
 
-- `Streamlit` — интерфейс
-- `Google Generative AI` — обработка изображений
-- `OpenCV` — обработка изображений, распознавание лиц
-- `PIL` — загрузка и конвертация изображений
-- `MediaPipe` — распознавание жестов (опционально)
+- `Streamlit` — web interface
+- `Google Generative AI` — multimodal sign recognition
+- `OpenCV` (`opencv-python-headless`) — image preprocessing and face blurring
+- `Pillow` — image loading, EXIF orientation, and resizing
+- `MediaPipe` — hand landmark detection
 
 ---
 
 ## 5. Limitations and Future Improvements
 
-### Ограничения:
+### Limitations
 
-- Обрабатываются только отдельные ASL-буквы (без фраз).
-- Нужен стабильный интернет.
-- Gemini может ошибаться при плохом освещении или некачественном изображении.
+- Recognizes individual ASL letters only (not full phrases).
+- Requires a stable internet connection for Gemini API calls.
+- Recognition accuracy depends on lighting, framing, and image clarity.
 
-### Планы по улучшению:
+### Future Improvements
 
-- Добавить поддержку **ASL-фраз** (Hello, My name is...).
-- Улучшить **обрезку рук** с помощью MediaPipe + OpenCV.
-- Интерактивный **режим обучения с прогрессом**.
-- Интеграция с **Telegram-ботом** или **email уведомлениями**.
-- Добавить поддержку видео (ASL анимации).
-- Обучить собственный модель.
+- Add support for **ASL phrases** (e.g., "Hello", "My name is...").
+- Improve **hand cropping** using MediaPipe + OpenCV.
+- Interactive **learning mode with progress tracking**.
+- Integration with **Telegram bot** or **email notifications**.
+- Add **video / live stream** ASL support.
+- Train a dedicated custom model.
 
 ---
 
-### Структура проекта:
+### Project Structure
 
 ```
 /sltpro1
-├── gemini_app.py         # Основной интерфейс Streamlit
-├── function.py           # Генерация ответов Gemini + предобработка (MediaPipe/OpenCV)
-├── requirements.txt      # Python-зависимости
-├── packages.txt          # Системные библиотеки для Streamlit Cloud (libgl1, libglib2.0-0)
-├── images/               # Изображения жестов для букв ASL алфавита
+├── gemini_app.py         # Main Streamlit UI
+├── function.py           # Gemini inference + image preprocessing (MediaPipe/OpenCV)
+├── requirements.txt      # Python dependencies
+├── packages.txt          # System libraries for Streamlit Cloud (libgl1, libglib2.0-0)
+├── images/               # Reference images for ASL alphabet letters
 └── .streamlit/secrets.toml
 ```
 
 ---
 
-- **Live App**:
+* **Live App**:
   - [Streamlit](https://sltpro1-s7z8ezajzbja3fqej4b39v.streamlit.app/)
 
-Sigra — создано с целью обучения, инклюзивности и повышения доступности жестового языка через AI.
+Sigra — built for learning, inclusivity, and improving sign language accessibility through AI.
