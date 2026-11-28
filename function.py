@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageOps
 import mediapipe as mp
 
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.8-flash"
 
 # Initialize face detector
 face_cascade = cv2.CascadeClassifier(
