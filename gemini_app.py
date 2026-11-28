@@ -7,7 +7,15 @@ import random
 import os
 
 # Настройка API ключа
-genai.configure(api_key=st.secrets["api_key"])
+api_key = st.secrets.get("api_key") or os.environ.get("GEMINI_API_KEY")
+if not api_key:
+    st.error(
+        "Missing Gemini API key. Add `api_key = \"YOUR_GEMINI_API_KEY\"` "
+        "in Streamlit Cloud → Manage app → Settings → Secrets (or `.streamlit/secrets.toml` locally)."
+    )
+    st.stop()
+
+genai.configure(api_key=api_key)
 
 # Заголовки
 st.header("Sigra")
