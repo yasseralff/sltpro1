@@ -1,7 +1,7 @@
 streamlit
 google-generativeai
-opencv-python-headless==4.8.0.76
+opencv-python-headless
 Pillow
-numpy
-mediapipe
+numpy<2
+mediapipe<0.10.30
 
