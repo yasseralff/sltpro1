@@ -30,6 +30,8 @@ if "messages" not in st.session_state:
 
 # Режим перевода
 if mode == "Translate":
+    function.display_chat_history()
+
     uploaded_file = st.file_uploader(
         "Upload an image file",
         type=["png", "jpg", "jpeg", "webp", "heic", "heif"]
@@ -54,7 +56,9 @@ elif mode == "Train":
     if train_image:
         result_text = function.generate_for_comparison(train_image)
 
-        if result_text:
+        if result_text == "No hand detected.":
+            st.warning("\U0001f6d1 No hand detected! Please retake the photo.")
+        elif result_text:
             st.session_state.attempts += 1
             if st.session_state.target_letter == result_text.strip().upper():
                 st.success("Correct")
@@ -65,6 +69,7 @@ elif mode == "Train":
             st.write(f"**Score:** {st.session_state.score} / {st.session_state.attempts}")
             if st.button("Next letter"):
                 st.session_state.target_letter = random.choice(string.ascii_uppercase)
+                st.rerun()
 
 # Режим тренировки по изображениям алфавита
 elif mode == "Train with Alphabet":
@@ -94,6 +99,7 @@ elif mode == "Train with Alphabet":
     if st.button("Next Image"):
         st.session_state.quiz_letter = random.choice(alphabet)
         st.session_state.quiz_round += 1
+        st.rerun()
 
     st.write(f"Round: {st.session_state.quiz_round}")
     st.write(f"Score: {st.session_state.quiz_score}")
