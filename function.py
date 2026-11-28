@@ -7,16 +7,19 @@ import mediapipe as mp
 
 MODEL_NAME = "gemini-3.8-flash"
 
-# Initialize face detector
-face_cascade = cv2.CascadeClassifier(
-    cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-)
 
-# Initialize hand detector (MediaPipe) for standalone images
-mp_hands = mp.solutions.hands
-hands = mp_hands.Hands(
-    static_image_mode=True, max_num_hands=1, min_detection_confidence=0.5
-)
+@st.cache_resource
+def get_face_cascade():
+    return cv2.CascadeClassifier(
+        cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+    )
+
+
+@st.cache_resource
+def get_hand_detector():
+    return mp.solutions.hands.Hands(
+        static_image_mode=True, max_num_hands=1, min_detection_confidence=0.5
+    )
 
 
 def get_model():
@@ -38,21 +41,22 @@ def enhance_image(pil_image):
 def hand_detected(pil_image):
     enhanced = enhance_image(pil_image)
     cv_image = np.array(enhanced.convert("RGB"))
-    results = hands.process(cv_image)
+    results = get_hand_detector().process(cv_image)
     return results.multi_hand_landmarks is not None
 
 
 def _load_image(uploaded_file):
     uploaded_file.seek(0)
     image = Image.open(uploaded_file)
-    image = ImageOps.exif_transpose(image)
-    return image.convert("RGB")
+    image = ImageOps.exif_transpose(image).convert("RGB")
+    image.thumbnail((1024, 1024))
+    return image
 
 
 def _blur_faces(image):
     cv_image = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
     gray = cv2.cvtColor(cv_image, cv2.COLOR_BGR2GRAY)
-    faces = face_cascade.detectMultiScale(gray, 1.3, 5)
+    faces = get_face_cascade().detectMultiScale(gray, 1.3, 5)
 
     if len(faces) == 0:
         return image, False
@@ -92,17 +96,22 @@ def generate(uploaded_file):
 
     with st.chat_message("assistant"):
         try:
-            result = get_model().generate_content(
-                [
-                    image_to_send,
-                    "Can you tell me what alphabet is it in American Sign Language? "
-                    "Please answer with format: The detected letter is {letter}",
-                ]
-            )
-            st.write(result.text)
-            st.session_state.messages.append(
-                {"role": "assistant", "parts": result.text}
-            )
+            with st.spinner("Analyzing sign..."):
+                result = get_model().generate_content(
+                    [
+                        image_to_send,
+                        "Can you tell me what alphabet is it in American Sign Language? "
+                        "Please answer with format: The detected letter is {letter}",
+                    ]
+                )
+            reply = (result.text or "").strip()
+            if not reply:
+                st.warning("Gemini returned an empty response. Please try another photo.")
+            else:
+                st.write(reply)
+                st.session_state.messages.append(
+                    {"role": "assistant", "parts": reply}
+                )
         except Exception as e:
             st.error(f"Failed to analyze image: {e}")
 
